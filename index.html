@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RESPECT GALLERY | معرض ريسبكت</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #d8b4fe;
+            --accent: #a855f7;
+            --bg-dark: #05010d;
+            --glass: rgba(20, 20, 35, 0.7);
+            --glass-border: rgba(168, 85, 247, 0.3);
+            --text-main: #ffffff;
+            --text-muted: #cbd5e1;
+            --danger: #ef4444;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(88, 28, 135, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(192, 132, 252, 0.2) 0%, transparent 40%);
+            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+        .container { max-width: 1200px; margin: auto; padding: 30px 20px; }
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+        .auth-container { 
+            max-width: 420px; margin: 80px auto; padding: 40px; text-align: center; 
+            animation: fadeIn 0.8s ease-out;
+        }
+        input, select, textarea {
+            width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.5); 
+            color: white; font-family: inherit; font-size: 1rem;
+            box-sizing: border-box; outline: none; transition: 0.3s;
+        }
+        .btn-main {
+            width: 100%; padding: 16px; margin-top: 15px;
+            background: linear-gradient(135deg, var(--accent), #7c3aed);
+            color: #fff; border: none; border-radius: 14px;
+            font-weight: 700; font-size: 1.1rem; cursor: pointer;
+            transition: 0.3s;
+        }
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; margin-bottom: 30px; }
+        .avatar { width: 45px; height: 45px; background: var(--primary); color: #000; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+        .art-card { 
+            position: relative; border-radius: 20px; overflow: hidden; 
+            background: #1a1a1a; border: 1px solid rgba(255,255,255,0.05);
+            transition: 0.4s; cursor: pointer;
+        }
+        .art-card img { width: 100%; height: 350px; object-fit: cover; transition: 0.5s; }
+        .card-overlay {
+            position: absolute; bottom: 0; left: 0; width: 100%; padding: 20px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            transform: translateY(10px); opacity: 0; transition: 0.3s;
+            box-sizing: border-box;
+        }
+        .art-card:hover .card-overlay { transform: translateY(0); opacity: 1; }
+        .delete-btn {
+            position: absolute; top: 15px; left: 15px;
+            background: rgba(239, 68, 68, 0.9); color: white;
+            border: none; border-radius: 8px; padding: 6px 12px;
+            cursor: pointer; font-family: inherit; font-size: 0.8rem;
+            z-index: 10; opacity: 0; transition: 0.3s; font-weight: bold;
+        }
+        .art-card:hover .delete-btn { opacity: 1; }
+        .lightbox {
+            display: none; position: fixed; z-index: 1000; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(10px); align-items: center; justify-content: center;
+        }
+        .lightbox img { max-width: 90%; max-height: 90vh; border-radius: 10px; }
+        .close-lb { position: absolute; top: 20px; right: 30px; color: white; font-size: 40px; cursor: pointer; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+<div id="lightbox" class="lightbox" onclick="this.style.display='none'">
+    <span class="close-lb">&times;</span>
+    <img id="lightbox-img" src="">
+</div>
+<div class="container">
+    <div id="auth-panel" class="auth-container glass-panel">
+        <h2 id="auth-title">RESPECT GALLERY</h2>
+        <input type="email" id="email" placeholder="البريد الإلكتروني">
+        <input type="password" id="pass" placeholder="كلمة المرور">
+        <button onclick="handleAuth()" class="btn-main" id="btn-text">دخول المعرض</button>
+        <p onclick="toggleAuth()" style="margin-top:20px; color:var(--accent); cursor:pointer;">ليس لديك حساب؟ سجل الآن</p>
+    </div>
+    <div id="main-panel" style="display: none;">
+        <nav class="navbar glass-panel">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="avatar" id="avatar-char">?</div>
+                <div>
+                    <div id="user-email" style="font-weight:700; font-size:0.9rem;"></div>
+                    <small style="color:var(--primary)">فنان ريسبكت</small>
+                </div>
+            </div>
+            <button onclick="logOut()" style="background:none; border:1px solid #ff4d4d; color:#ff4d4d; padding:5px 15px; border-radius:8px; cursor:pointer;">خروج</button>
+        </nav>
+        <section class="glass-panel" style="padding:25px; margin-bottom:40px;">
+            <h3 style="margin:0 0 20px 0; color:var(--primary);">نشر رسمة جديدة</h3>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:15px;">
+                <input type="text" id="up-artist" placeholder="اسم الرسام(ة)">
+                <input type="text" id="up-discord" placeholder="ديسكورد id (اختياري)">
+                <select id="up-cat">
+                    <option value="" disabled selected>اختر الفئة...</option>
+                    <option value="رسمات S5B">رسمات S5B</option>
+                    <option value="رسمات F1AISAL">رسمات F1AISAL</option>
+                    <option value="رسمات الغرب">رسمات الغرب</option>
+                    <option value="رسمات الشرطة">رسمات الشرطة</option>
+                    <option value="رسمات beta">رسمات beta</option>
+                    <option value="رسمات c4c">رسمات c4c</option>
+                    <option value="رسمات eeid">رسمات eeid</option>
+                    <option value="رسمات SLF">رسمات SLF</option>
+                    <option value="رسمات imonkey_d">رسمات imonkey_d</option>
+                    <option value="رسمات عيال عبيد">رسمات عيال عبيد</option>
+                    <option value="رسمات okb">رسمات okb</option>
+                    <option value="رسمات hook">رسمات hook</option>
+                    <option value="رسمات Rayn">رسمات Rayn</option>
+                    <option value="رسمات id7o">رسمات id7o</option>
+                    <option value="رسمات البلس">رسمات البلس</option>
+                    <option value="رسمات الياكوزا">رسمات الياكوزا</option>
+                    <option value="رسمات البرازيل نيوا">رسمات البرازيل نيوا</option>
+                    <option value="رسمات لباقي العصابات">رسمات لباقي العصابات</option>
+                    <option value="رسمات كتاب ريسبكت">رسمات كتاب ريسبكت</option>
+                </select>
+            </div>
+            <textarea id="up-desc" placeholder="قم بوصف الرسمة..." rows="2"></textarea>
+            <input type="file" id="up-file" accept="image/*">
+            <button onclick="uploadArt()" class="btn-main">نشر في المعرض 🚀</button>
+            <p id="status-msg" style="display:none; text-align:center; margin-top:10px;"></p>
+        </section>
+        <div class="gallery-grid" id="gallery-container"></div>
+    </div>
+</div>
+<script>
+    const SB_URL = "https://tkaijxzmanyqvyhbqpok.supabase.co";
+    const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrYWlqeHptYW55cXZ5aGJxcG9rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk4MDE0NTMsImV4cCI6MjA4NTM3NzQ1M30.fiveTs63A7x5NOaw3dRYiejUqm_sJjQ5rGwmVKA09CU";
+    const ADMIN_ID = "ضع_الايدي_الخاص_بك_هنا";
+    const sb = supabase.createClient(SB_URL, SB_KEY);
+    let currentUser = null;
+    function toggleAuth() {
+        const isRegister = document.getElementById('auth-title').innerText === "RESPECT GALLERY";
+        document.getElementById('auth-title').innerText = isRegister ? "انضمام جديد" : "RESPECT GALLERY";
+        document.getElementById('btn-text').innerText = isRegister ? "إنشاء حساب" : "دخول المعرض";
+    }
+    async function handleAuth() {
+        const email = document.getElementById('email').value;
+        const pass = document.getElementById('pass').value;
+        const isRegister = document.getElementById('auth-title').innerText === "انضمام جديد";
+        if(!email || !pass) return alert("يرجى ملء كافة الحقول");
+        const { error } = isRegister ? await sb.auth.signUp({ email, password: pass }) : await sb.auth.signInWithPassword({ email, password: pass });
+        if(error) alert(error.message);
+    }
+    async function logOut() { await sb.auth.signOut(); location.reload(); }
+    sb.auth.onAuthStateChange((event, session) => {
+        if (session) {
+            currentUser = session.user;
+            document.getElementById('auth-panel').style.display = 'none';
+            document.getElementById('main-panel').style.display = 'block';
+            document.getElementById('user-email').innerText = currentUser.email;
+            document.getElementById('avatar-char').innerText = currentUser.email[0].toUpperCase();
+            loadGallery();
+            sb.channel('gallery_realtime').on('postgres_changes', { event: '*', schema: 'public', table: 'gallery' }, loadGallery).subscribe();
+        }
+    });
+    async function uploadArt() {
+        const file = document.getElementById('up-file').files[0];
+        const artist = document.getElementById('up-artist').value;
+        const cat = document.getElementById('up-cat').value;
+        if(!file || !artist || !cat) return alert("البيانات ناقصة!");
+        try {
+            const fileName = `${Date.now()}.png`;
+            await sb.storage.from('artist of respect').upload(fileName, file);
+            const { data: { publicUrl } } = sb.storage.from('artist of respect').getPublicUrl(fileName);
+            await sb.from('gallery').insert([{
+                artist_name: artist,
+                discord_id: document.getElementById('up-discord').value,
+                category: cat,
+                description: document.getElementById('up-desc').value,
+                image_url: publicUrl,
+                user_id: currentUser.id
+            }]);
+            location.reload();
+        } catch (err) { alert(err.message); }
+    }
+    async function deleteArt(id, url, event) {
+        event.stopPropagation();
+        if(!confirm("حذف؟")) return;
+        try {
+            const fileName = url.split('/').pop();
+            await sb.from('gallery').delete().eq('id', id);
+            await sb.storage.from('artist of respect').remove([fileName]);
+        } catch (err) { alert(err.message); }
+    }
+    async function loadGallery() {
+        const { data, error } = await sb.from('gallery').select('*').order('created_at', { ascending: false });
+        if(error) return;
+        document.getElementById('gallery-container').innerHTML = data.map(item => {
+            const canDel = currentUser && (item.user_id === currentUser.id || currentUser.id === ADMIN_ID);
+            return `
+                <div class="art-card" onclick="showImg('${item.image_url}')">
+                    ${canDel ? `<button class="delete-btn" onclick="deleteArt('${item.id}', '${item.image_url}', event)">حذف 🗑️</button>` : ''}
+                    <img src="${item.image_url}" loading="lazy">
+                    <div class="card-overlay">
+                        <span>${item.category}</span>
+                        <h3>${item.artist_name}</h3>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+    function showImg(url) { document.getElementById('lightbox-img').src = url; document.getElementById('lightbox').style.display = 'flex'; }
+</script>
+</body>
+</html>
